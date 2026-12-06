@@ -32,6 +32,8 @@ public class PlayerController : MonoBehaviour
     float _verticalVelocity;
     bool _cursorLocked;
 
+    public bool CursorLocked => _cursorLocked;
+
     void Awake()
     {
         _cc = GetComponent<CharacterController>();

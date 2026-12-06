@@ -40,7 +40,8 @@ public class Lab1Hud : MonoBehaviour
         GUI.Label(new Rect(20, 38, 740, 24), "WASD/стрілки - рух, Shift - біг, Space - стрибок, Q/E - поворот", _style);
         GUI.Label(new Rect(20, 60, 740, 24), "ПКМ - захопити мишу (Esc - відпустити), F - кинути деталь, R - рестарт", _style);
         int inZone = zone != null ? zone.Count : 0;
-        GUI.Label(new Rect(20, 88, 740, 24), $"Деталей у зоні збірки: <b>{inZone}</b>", _style);
+        string mouse = _player != null && _player.CursorLocked ? "захоплена (огляд мишею)" : "вільна (ПКМ - захопити)";
+        GUI.Label(new Rect(20, 88, 740, 24), $"Деталей у зоні збірки: <b>{inZone}</b>    |    Миша: {mouse}", _style);
 
         if (GUI.Button(new Rect(20, 118, 240, 28), "Кинути деталь (F)") && _player != null)
             _player.ThrowPart();
