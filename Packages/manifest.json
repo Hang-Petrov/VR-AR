@@ -1,5 +1,17 @@
 {
+  "scopedRegistries": [
+    {
+      "name": "Meta XR",
+      "url": "https://npm.developer.oculus.com",
+      "scopes": [
+        "com.meta.xr",
+        "com.meta.mrutilitykit"
+      ]
+    }
+  ],
   "dependencies": {
+    "com.meta.xr.sdk.core": "210.0.0",
+    "com.meta.xr.sdk.interaction.ovr": "210.0.0",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
     "com.unity.ai.navigation": "2.0.17",
@@ -16,6 +28,7 @@
     "com.unity.ugui": "2.0.0",
     "com.unity.visualscripting": "1.9.13",
     "com.unity.xr.legacyinputhelpers": "2.1.13",
+    "com.unity.xr.openxr": "1.19.0",
     "com.unity.modules.accessibility": "1.0.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",
     "com.unity.modules.ai": "1.0.0",
