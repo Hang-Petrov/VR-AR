@@ -12,7 +12,6 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class Lab2SceneBuilder
 {
-    const string RigPrefabPath = "Packages/com.meta.xr.sdk.interaction.ovr/Runtime/Prefabs/OVRComprehensiveInteractionRig.prefab";
     const string PartPrefabPath = "Assets/Prefabs/PCPart.prefab";
     const string ScenePath = "Assets/Scenes/Lab2_VR.unity";
 
@@ -62,19 +61,9 @@ public static class Lab2SceneBuilder
             foreach (float sz in new[] { -0.4f, 0.4f })
                 Box("TableLeg", table, new Vector3(sx, 0.37f, sz), new Vector3(0.06f, 0.74f, 0.06f), legMat);
 
-        // VR-рига: OVRCameraRig + руки/контролери + інтерактори + локомоція
-        var rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RigPrefabPath);
-        GameObject rig = null;
-        if (rigPrefab != null)
-        {
-            rig = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab, scene);
-            rig.name = "OVRComprehensiveInteractionRig";
-            rig.transform.position = new Vector3(0f, 0f, -0.5f);
-        }
-        else
-        {
-            Debug.LogError("Не знайдено префаб рига: " + RigPrefabPath);
-        }
+        // VR-рига: OVRCameraRig + інтеракційний риг (руки, контролери, інтерактори, локомоція)
+        GameObject rig = BuildRig();
+        if (rig != null) rig.transform.root.position = new Vector3(0f, 0f, -0.5f);
 
         // Телепорт: підлога стає телепорт-зоною (Plane)
         var floor = room.Find("Floor").gameObject;
@@ -128,6 +117,28 @@ public static class Lab2SceneBuilder
         EditorSceneManager.SaveScene(scene, ScenePath);
         AddToBuildSettings();
         Debug.Log("[Lab2] Сцену Lab2_VR збудовано і збережено: " + ScenePath);
+    }
+
+    // Штатний майстер Meta (internal) викликаємо через reflection:
+    // створює OVRCameraRig і додає під нього OVRComprehensiveInteractionRig.
+    static GameObject BuildRig()
+    {
+        var wizardType = System.Type.GetType(
+            "Oculus.Interaction.OVR.Editor.QuickActions.OVRComprehensiveInteractionRigWizard, Oculus.Interaction.OVR.Editor");
+        if (wizardType == null)
+        {
+            Debug.LogError("[Lab2] Не знайдено OVRComprehensiveInteractionRigWizard");
+            return null;
+        }
+        const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+        var wizard = ScriptableObject.CreateInstance(wizardType);
+        var editable = wizardType.GetField("_generateAsEditableCopy", F);
+        if (editable != null) editable.SetValue(wizard, false);
+        wizardType.GetMethod("CreateMissingCameraRig", F).Invoke(wizard, null);
+        var rig = (GameObject)wizardType.GetMethod("CreateInteractionRig", F).Invoke(wizard, null);
+        Object.DestroyImmediate(wizard);
+        return rig;
     }
 
     static void Directory(string path)

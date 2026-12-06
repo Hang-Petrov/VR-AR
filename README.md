@@ -36,3 +36,14 @@ Unity **6000.3.30f1**. Відкрити проєкт, відкрити сцен�
 - Колізії: `OnCollisionEnter` у `PCPart` виводить у журнал об'єкт зіткнення та швидкість, деталь спалахує червоним.
 - Тригер: `OnTriggerEnter` / `OnTriggerExit` у `AssemblyZone` рахують деталі в зоні збірки, маркер стає зеленим.
 - `Lab1Hud`: підказки, лічильник, журнал подій, кнопки «Кинути деталь» та «Скинути деталь у зону збірки».
+
+## Лабораторна робота 2
+
+Гілка `lab-2`. Тема: VR-сцена, Meta XR SDK, взаємодія з об'єктами. Перевірка без шолома через Meta XR Simulator.
+
+- Сцена `Lab2_VR` (меню `Labs > Lab 2 > Build VR scene` збирає її заново): кімната, робочий стіл, п'ять деталей на `PCPart`.
+- Meta XR Core SDK та Interaction SDK, `OVRCameraRig` з `OVRComprehensiveInteractionRig` (голова, контролери, інтерактори).
+- Пересування: телепорт по підлозі.
+- Деталі беруться контролером, утримуються й кидаються (`Grabbable`, `HandGrabInteractable`/`GrabInteractable`).
+- Зона `SnapZone` на столі (`SnapInteractable`, `SnapInteractor` на деталях): деталь, піднесена ближче до зони, фіксується на місці.
+- Для запуску без шолома встановлено Meta XR Simulator (Standalone, OpenXR); у Play Mode керування клавіатурою й мишею.
