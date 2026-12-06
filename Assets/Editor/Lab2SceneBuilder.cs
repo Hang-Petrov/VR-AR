@@ -102,6 +102,7 @@ public static class Lab2SceneBuilder
             if (pc != null) pc.partName = PartNames[i];
 
             QuickActionsAPI.AddGrabInteraction(part);
+            QuickActionsAPI.AddRayGrabInteraction(part); // захват променем: наводимо і тиснемо тригер
 
             var grabbable = part.GetComponentInChildren<Grabbable>();
             var body = part.GetComponent<Rigidbody>();
