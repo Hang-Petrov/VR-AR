@@ -18,9 +18,20 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
 
     [Networked] public Vector3 NetPos { get; set; }
     [Networked] public Quaternion NetRot { get; set; }
+    /// <summary>Деталь тримають рукою (справжньою або віртуальною) у власника авторитету.</summary>
+    [Networked] public NetworkBool Held { get; set; }
+    /// <summary>Деталь зафіксована в пазі (SnapInteractor у власника в стані Select).</summary>
+    [Networked] public NetworkBool Installed { get; set; }
 
     Rigidbody _rb;
     Grabbable _grabbable;
+    SnapInteractor _snapper;
+    readonly HashSet<int> _handIds = new HashSet<int>(); // вказівники рук (без SnapInteractor і без наших «віддзеркалених»)
+    bool _internalEvent;   // подія згенерована нами для проксі-копії, її не враховуємо
+    bool _proxyFake;       // на цьому клієнті деталь «тримає» віртуальний вказівник, що повторює руку власника
+    int _proxyId;
+    float _proxyFakeStart;
+    float _lastCatchUp = -10f;
     bool _proxyLocked;
     bool _holdLocked;
     bool _fakeSelected;
@@ -30,13 +41,26 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
     Vector3 _lastLogPos;
     PlayerRef _lastOwner;
 
-    public bool HeldLocally => _holdAnchor != null || (_grabbable != null && _grabbable.SelectingPointsCount > 0);
+    public bool HeldLocally => _holdAnchor != null || _handIds.Count > 0;
+    bool SnappedLocally => _snapper != null && _snapper.State == InteractorState.Select;
+
+    /// <summary>Чи слід цьому клієнту слати телеметрію про деталь: лише власник авторитету (інакше події дублюються).</summary>
+    public static bool ShouldReport(string partName)
+    {
+        foreach (var p in _all)
+        {
+            var info = p.GetComponent<PCPart>();
+            if (info != null && info.partName == partName) return p.HasStateAuthority;
+        }
+        return true;
+    }
     public bool IsHeldByMe => HasStateAuthority && HeldLocally;
 
     public override void Spawned()
     {
         _rb = GetComponent<Rigidbody>();
         _grabbable = GetComponentInChildren<Grabbable>(true);
+        _snapper = GetComponent<SnapInteractor>();
         if (_grabbable != null) _grabbable.WhenPointerEventRaised += OnPointerEvent;
         if (!_all.Contains(this)) _all.Add(this);
 
@@ -58,7 +82,39 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
 
     void OnPointerEvent(PointerEvent evt)
     {
-        if (evt.Type == PointerEventType.Select) ClaimAuthority();
+        if (_internalEvent) return;
+        if (_snapper != null && evt.Identifier == _snapper.Identifier) return;
+        if (evt.Type == PointerEventType.Select) { _handIds.Add(evt.Identifier); ClaimAuthority(); }
+        else if (evt.Type == PointerEventType.Unselect || evt.Type == PointerEventType.Cancel) _handIds.Remove(evt.Identifier);
+    }
+
+    // ---- віддзеркалення руки власника на інших клієнтах: той самий Select / Unselect, тому SnapInteractor фіксує деталь так само ----
+
+    void ProxyBegin(Pose pose)
+    {
+        _proxyId = 9000 + (GetInstanceID() & 0xfff);
+        _internalEvent = true;
+        _grabbable.ProcessPointerEvent(new PointerEvent(_proxyId, PointerEventType.Hover, pose));
+        _grabbable.ProcessPointerEvent(new PointerEvent(_proxyId, PointerEventType.Select, pose));
+        _internalEvent = false;
+        _proxyFake = true;
+        _proxyFakeStart = Time.time;
+    }
+
+    void ProxyMove(Pose pose)
+    {
+        _internalEvent = true;
+        _grabbable.ProcessPointerEvent(new PointerEvent(_proxyId, PointerEventType.Move, pose));
+        _internalEvent = false;
+    }
+
+    void ProxyEnd(Pose pose)
+    {
+        _internalEvent = true;
+        _grabbable.ProcessPointerEvent(new PointerEvent(_proxyId, PointerEventType.Unselect, pose));
+        _grabbable.ProcessPointerEvent(new PointerEvent(_proxyId, PointerEventType.Unhover, pose));
+        _internalEvent = false;
+        _proxyFake = false;
     }
 
     void ClaimAuthority()
@@ -121,6 +177,8 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
         if (!HasStateAuthority) return;
         NetPos = transform.position;
         NetRot = transform.rotation;
+        Held = HeldLocally;
+        Installed = SnappedLocally;
     }
 
     void LateUpdate()
@@ -131,22 +189,51 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
         else transform.SetPositionAndRotation(pose.position, pose.rotation);
     }
 
+    bool _lastSnapped;
+
     public override void Render()
     {
         if (_rb == null) return;
+        if (SnappedLocally != _lastSnapped)
+        {
+            _lastSnapped = SnappedLocally;
+            Lab6Log.Write($"Деталь {name}: {(_lastSnapped ? "зафіксована в пазі" : "знята з паза")} (авторитет {Object.StateAuthority}{(HasStateAuthority ? ", наш" : "")})");
+        }
         if (HasStateAuthority)
         {
             if (_proxyLocked) { _rb.UnlockKinematic(); _proxyLocked = false; }
+            if (_proxyFake) ProxyEnd(new Pose(transform.position, transform.rotation)); // нам дісталась деталь: віддзеркалення більше не потрібне
             return;
         }
 
         if (!_proxyLocked) { _rb.LockKinematic(); _proxyLocked = true; }
         if (HeldLocally) return;
 
-        var pos = NetPos;
-        var rot = NetRot;
-        transform.SetPositionAndRotation(pos, rot);
+        var netPose = new Pose(NetPos, NetRot);
+        if (_grabbable != null)
+        {
+            if (Held)
+            {
+                if (!_proxyFake) ProxyBegin(new Pose(transform.position, transform.rotation));
+            }
+            else if (_proxyFake)
+            {
+                // власник відпустив: відпускаємо й ми, SnapInteractor тут сам зафіксує деталь у пазі (мінімум 0.25 с після взяття)
+                if (Time.time - _proxyFakeStart >= 0.25f) ProxyEnd(netPose);
+            }
+            else if (Installed && !SnappedLocally && Time.time - _lastCatchUp > 2f)
+            {
+                // деталь уже стоїть у пазі (прийшли пізніше або пропустили момент): коротко «беремо» і відпускаємо
+                _lastCatchUp = Time.time;
+                transform.SetPositionAndRotation(netPose.position, netPose.rotation);
+                ProxyBegin(netPose);
+            }
+        }
 
+        if (_proxyFake) ProxyMove(netPose);
+        else if (!SnappedLocally) transform.SetPositionAndRotation(netPose.position, netPose.rotation);
+
+        var pos = NetPos;
         _logTimer += Time.deltaTime;
         if (_logTimer >= 1f)
         {

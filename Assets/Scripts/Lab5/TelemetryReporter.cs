@@ -50,6 +50,7 @@ public class TelemetryReporter : MonoBehaviour
 
     void OnSlotChanged(MountSlot slot)
     {
+        if (!NetworkedPart.ShouldReport(slot.requiredPart)) return; // у мережевій сцені подію шле лише власник деталі
         client.PostEvent(slot.IsFilled ? "part_installed" : "part_removed", slot.requiredPart, "");
     }
 
