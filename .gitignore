@@ -31,3 +31,6 @@ Thumbs.db
 *.aab
 *.unitypackage
 sysinfo.txt
+
+# --- Lab 5 mock server data ---
+/Server/data/
