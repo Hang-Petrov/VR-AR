@@ -3,6 +3,19 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>Звіт про проходження візарда (для відправки на сервер у лабораторній 5).</summary>
+[Serializable]
+public class WizardReport
+{
+    public string sessionId;
+    public float durationSeconds;
+    public int score;
+    public int total;
+    public int errors;
+    public bool passed;
+    public string finishedAt;
+}
+
 /// <summary>
 /// Покроковий «візард» як скінченний автомат: інструктаж → питання тесту → результат.
 /// Перевіряє відповіді та зберігає підсумок у JSON.
@@ -35,6 +48,7 @@ public class WizardController : MonoBehaviour
     [SerializeField] Button backButton;
     [SerializeField] Button nextButton;
     [SerializeField] Text nextLabel;
+    [SerializeField] GameObject resultExtras; // блок статусу відправки звіту, видимий лише на екрані результату
     [SerializeField] Color normalColor = new Color(0.25f, 0.27f, 0.32f);
     [SerializeField] Color selectedColor = new Color(0.2f, 0.5f, 0.85f);
 
@@ -55,7 +69,11 @@ public class WizardController : MonoBehaviour
 
     const int PassScore = 3;
 
+    /// <summary>Спрацьовує, коли користувач завершив тест (екран результату).</summary>
+    public event Action<WizardReport> Completed;
+
     State _state;
+    float _startTime;
     int _index;
     int[] _answers;
     string ResultPath => Path.Combine(Application.persistentDataPath, "wizard_result.json");
@@ -78,6 +96,7 @@ public class WizardController : MonoBehaviour
         for (int i = 0; i < _answers.Length; i++) _answers[i] = -1;
         _state = State.Instruction;
         _index = 0;
+        _startTime = Time.realtimeSinceStartup;
         Refresh();
     }
 
@@ -138,6 +157,16 @@ public class WizardController : MonoBehaviour
         var r = new Result { score = Score(), total = Questions.Length, finishedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") };
         r.passed = r.score >= PassScore;
         File.WriteAllText(ResultPath, JsonUtility.ToJson(r, true));
+
+        Completed?.Invoke(new WizardReport
+        {
+            durationSeconds = Mathf.Round((Time.realtimeSinceStartup - _startTime) * 10f) / 10f,
+            score = r.score,
+            total = r.total,
+            errors = r.total - r.score,
+            passed = r.passed,
+            finishedAt = r.finishedAt,
+        });
     }
 
     void Refresh()
@@ -146,6 +175,7 @@ public class WizardController : MonoBehaviour
         backButton.gameObject.SetActive(true);
         nextButton.gameObject.SetActive(true);
         nextButton.interactable = true;
+        if (resultExtras != null) resultExtras.SetActive(_state == State.Result);
 
         switch (_state)
         {
