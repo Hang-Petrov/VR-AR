@@ -54,6 +54,7 @@ public static class Lab6SceneBuilder
         else Debug.LogWarning("[Lab6] OVRCameraRig у сцені не знайдено");
 
         BuildLobbyWall(launcher);
+        FixTabletButton();
 
         EditorSceneManager.MarkSceneDirty(_scene);
         EditorSceneManager.SaveScene(_scene, Lab6Path);
@@ -121,12 +122,18 @@ public static class Lab6SceneBuilder
     static void BuildLobbyWall(NetworkLauncher launcher)
     {
         var wall = new GameObject("LobbyWall").transform;
-        wall.position = new Vector3(-1.35f, 1.78f, 1.28f);
+        // окрема стійка ліворуч від верстака (на верстаку місця немає), ніжками на підлозі
+        wall.position = new Vector3(-1.95f, 1.78f, 1.2f);
+        wall.rotation = Quaternion.Euler(0f, -25f, 0f);
 
         var metal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Lab4_BenchMetal.mat");
         Block("WallBack", wall, new Vector3(0f, 0f, 0.025f), new Vector3(0.95f, 0.57f, 0.03f), metal);
+        const float wallBottom = 1.78f - 0.285f; // нижній край панелі над підлогою
         foreach (float sx in new[] { -0.38f, 0.38f })
-            Block("WallPost", wall, new Vector3(sx, -0.37f, 0.03f), new Vector3(0.04f, 0.21f, 0.04f), metal);
+        {
+            Block("WallPost", wall, new Vector3(sx, wallBottom / 2f - 1.78f, 0.03f), new Vector3(0.05f, wallBottom, 0.05f), metal);
+            Block("WallFoot", wall, new Vector3(sx, 0.015f - 1.78f, 0.03f), new Vector3(0.3f, 0.03f, 0.4f), metal);
+        }
 
         var cv = Lab3SceneBuilder.NewCanvas("LobbyWallCanvas", wall, 900, 530);
         var bg = Lab3SceneBuilder.AddImage(cv.transform, "Background", Lab3SceneBuilder.PanelColor);
@@ -153,6 +160,44 @@ public static class Lab6SceneBuilder
         launcher.disconnectButton = disconnect;
 
         Lab3SceneBuilder.AddInteractions(cv, wall);
+    }
+
+    // Кнопка «Планшет» лежала похилою пластиною, що висіла над верстаком: опускаємо нижнім краєм на стільницю
+    // і підпираємо ззаду (пластина спирається на стійку).
+    static void FixTabletButton()
+    {
+        const float benchTop = 1.30f;
+        var open = GameObject.Find("OpenTabletCanvas");
+        if (open == null) return;
+        var old = GameObject.Find("OpenTabletStand");
+        if (old != null) Object.DestroyImmediate(old);
+
+        var metal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Lab4_BenchMetal.mat");
+        var rt = (RectTransform)open.transform;
+        float w = rt.rect.width * rt.lossyScale.x, h = rt.rect.height * rt.lossyScale.y;
+        Quaternion q = rt.rotation;
+
+        // найнижчий кут пластини (з підложкою товщиною 2 см)
+        float lowest = float.MaxValue;
+        for (int sx = -1; sx <= 1; sx += 2)
+            for (int sy = -1; sy <= 1; sy += 2)
+                for (int sz = 0; sz <= 1; sz++)
+                    lowest = Mathf.Min(lowest, (rt.position + q * new Vector3(sx * w / 2f, sy * h / 2f, sz * 0.02f)).y);
+        open.transform.position += Vector3.up * (benchTop - lowest);
+
+        var stand = new GameObject("OpenTabletStand").transform;
+        var back = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        back.name = "Backing";
+        back.transform.SetParent(stand, false);
+        back.transform.SetPositionAndRotation(rt.position + q * new Vector3(0f, 0f, 0.011f), q);
+        back.transform.localScale = new Vector3(w + 0.02f, h + 0.02f, 0.02f);
+        back.GetComponent<Renderer>().sharedMaterial = metal;
+        Object.DestroyImmediate(back.GetComponent<Collider>());
+
+        // задня стійка: від стільниці до верхнього заднього краю пластини
+        Vector3 topBack = rt.position + q * new Vector3(0f, h / 2f + 0.01f, 0.021f);
+        float height = topBack.y - benchTop;
+        Block("Prop", stand, new Vector3(topBack.x, benchTop + height / 2f, topBack.z + 0.015f), new Vector3(w * 0.8f, height, 0.03f), metal);
     }
 
     static void Block(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
