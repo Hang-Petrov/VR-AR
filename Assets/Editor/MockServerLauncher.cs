@@ -17,6 +17,27 @@ public static class MockServerLauncher
     static MockServerLauncher()
     {
         EditorApplication.quitting += Stop;
+        EditorApplication.playModeStateChanged += OnPlayModeChanged;
+    }
+
+    // Сцени з мережевим модулем (Lab5, Lab6) без сервера показують «помилка з'єднання», тож перед Play запускаємо його самі
+    static void OnPlayModeChanged(PlayModeStateChange state)
+    {
+        if (state != PlayModeStateChange.ExitingEditMode) return;
+        if (UnityEngine.Object.FindFirstObjectByType<NetworkClient>() == null) return;
+        if (PortOpen(Port)) return;
+        StartServer();
+    }
+
+    static bool PortOpen(int port)
+    {
+        try
+        {
+            using var c = new System.Net.Sockets.TcpClient();
+            var r = c.BeginConnect("127.0.0.1", port, null, null);
+            return r.AsyncWaitHandle.WaitOne(300) && c.Connected;
+        }
+        catch (Exception) { return false; }
     }
 
     [MenuItem("Labs/Lab 5/Start mock server")]
