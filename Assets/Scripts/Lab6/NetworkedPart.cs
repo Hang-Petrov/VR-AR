@@ -23,6 +23,8 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
     Grabbable _grabbable;
     bool _proxyLocked;
     bool _holdLocked;
+    bool _fakeSelected;
+    int _fakeId;
     Transform _holdAnchor;
     float _logTimer;
     Vector3 _lastLogPos;
@@ -34,7 +36,7 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
     public override void Spawned()
     {
         _rb = GetComponent<Rigidbody>();
-        _grabbable = GetComponent<Grabbable>();
+        _grabbable = GetComponentInChildren<Grabbable>(true);
         if (_grabbable != null) _grabbable.WhenPointerEventRaised += OnPointerEvent;
         if (!_all.Contains(this)) _all.Add(this);
 
@@ -64,23 +66,43 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
         if (Object != null && Object.IsValid && !Object.HasStateAuthority) Object.RequestStateAuthority();
     }
 
-    /// <summary>Підняти деталь без Interaction SDK: вона слідує за якорем (десктопний режим, бот).</summary>
+    /// <summary>
+    /// Підняти деталь «віртуальною рукою» (десктопний режим, бот): Grabbable отримує ті самі події вказівника,
+    /// що й від справжньої руки, тому деталь рухається за якорем, а SnapInteractor фіксує її в пазі при відпусканні.
+    /// </summary>
     public void BeginHold(Transform anchor)
     {
         if (_holdAnchor != null || _rb == null) return;
         _holdAnchor = anchor;
-        _rb.LockKinematic();
-        _holdLocked = true;
         ClaimAuthority();
+        if (_grabbable != null)
+        {
+            _fakeId = 7000 + (GetInstanceID() & 0xfff);
+            var pose = new Pose(anchor.position, anchor.rotation);
+            _grabbable.ProcessPointerEvent(new PointerEvent(_fakeId, PointerEventType.Hover, pose));
+            _grabbable.ProcessPointerEvent(new PointerEvent(_fakeId, PointerEventType.Select, pose));
+            _fakeSelected = true;
+        }
+        else
+        {
+            _rb.LockKinematic();
+            _holdLocked = true;
+        }
         Lab6Log.Write($"Беремо деталь {name}");
     }
 
     public void EndHold()
     {
         if (_holdAnchor == null) return;
+        var pose = new Pose(_holdAnchor.position, _holdAnchor.rotation);
         _holdAnchor = null;
+        if (_fakeSelected)
+        {
+            _fakeSelected = false;
+            _grabbable.ProcessPointerEvent(new PointerEvent(_fakeId, PointerEventType.Unselect, pose));
+            _grabbable.ProcessPointerEvent(new PointerEvent(_fakeId, PointerEventType.Unhover, pose));
+        }
         if (_holdLocked) { _rb.UnlockKinematic(); _holdLocked = false; }
-        if (!_rb.isKinematic) { _rb.linearVelocity = Vector3.zero; _rb.angularVelocity = Vector3.zero; }
         Lab6Log.Write($"Відпустили деталь {name}");
     }
 
@@ -103,7 +125,10 @@ public class NetworkedPart : NetworkBehaviour, IStateAuthorityChanged
 
     void LateUpdate()
     {
-        if (_holdAnchor != null) transform.SetPositionAndRotation(_holdAnchor.position, _holdAnchor.rotation);
+        if (_holdAnchor == null) return;
+        var pose = new Pose(_holdAnchor.position, _holdAnchor.rotation);
+        if (_fakeSelected) _grabbable.ProcessPointerEvent(new PointerEvent(_fakeId, PointerEventType.Move, pose));
+        else transform.SetPositionAndRotation(pose.position, pose.rotation);
     }
 
     public override void Render()

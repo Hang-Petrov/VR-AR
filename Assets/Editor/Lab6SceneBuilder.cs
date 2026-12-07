@@ -121,7 +121,7 @@ public static class Lab6SceneBuilder
     static void BuildLobbyWall(NetworkLauncher launcher)
     {
         var wall = new GameObject("LobbyWall").transform;
-        wall.position = new Vector3(0.85f, 1.78f, 1.28f);
+        wall.position = new Vector3(-1.35f, 1.78f, 1.28f);
 
         var metal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Lab4_BenchMetal.mat");
         Block("WallBack", wall, new Vector3(0f, 0f, 0.025f), new Vector3(0.95f, 0.57f, 0.03f), metal);
