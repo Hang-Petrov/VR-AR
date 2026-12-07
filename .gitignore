@@ -34,3 +34,8 @@ sysinfo.txt
 
 # --- Lab 5 mock server data ---
 /Server/data/
+
+# --- Lab 6: Photon ---
+/Photon_AppId.txt
+/Assets/Photon/Fusion/Resources/PhotonAppSettings.asset
+/Assets/Photon/Fusion/Resources/PhotonAppSettings.asset.meta

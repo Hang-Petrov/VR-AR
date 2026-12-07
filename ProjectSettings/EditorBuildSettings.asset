@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Lab4_VR.unity
     guid: 20a6b4d335c61214eb42243fea892610
+  - enabled: 1
+    path: Assets/Scenes/Lab5_VR.unity
+    guid: f17e7253dcac16444bdb47b21a91350a
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 4a07d9b82a20b204ca05f1bb27aac2bb, type: 2}
