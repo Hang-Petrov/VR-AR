@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Oculus.Interaction;
 using UnityEngine;
 
@@ -11,6 +12,10 @@ using UnityEngine;
 public class MountSlot : MonoBehaviour
 {
     public string requiredPart;
+    [Tooltip("Коротка назва для підпису на платі (CPU, RAM ...)")]
+    public string shortName;
+    [Tooltip("Паз працює лише після того, як заповнено цей (наприклад, процесор потребує материнської плати).")]
+    public MountSlot requires;
     public Renderer ring;
     public TextMesh label;
     public Color idleColor = new Color(0.25f, 0.5f, 0.95f);
@@ -19,6 +24,7 @@ public class MountSlot : MonoBehaviour
     public Color wrongColor = new Color(0.95f, 0.2f, 0.2f);
 
     public bool IsFilled { get; private set; }
+    public bool Available => requires == null || requires.IsFilled;
     public event Action<MountSlot> Changed;
 
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -68,12 +74,23 @@ public class MountSlot : MonoBehaviour
         IsFilled = false;
         RefreshLabel();
         Changed?.Invoke(this);
+
+        // Вийняли основу (материнську плату): усе, що стояло на ній, відпадає
+        foreach (var other in FindObjectsByType<MountSlot>(FindObjectsSortMode.None))
+            if (other.requires == this && other.IsFilled) other.Eject();
+    }
+
+    public void Eject()
+    {
+        var ids = new List<int>();
+        foreach (var v in _snap.SelectingInteractorViews) ids.Add(v.Identifier);
+        foreach (var id in ids) _snap.RemoveInteractorByIdentifier(id);
     }
 
     void OnTriggerEnter(Collider other)
     {
         var part = other.GetComponentInParent<PCPart>();
-        if (part == null || IsFilled) return;
+        if (part == null || IsFilled || !Available) return;
         if (part.partName == requiredPart) _nearCount++;
         else _wrongTimer = 1.2f;
         RefreshLabel();
@@ -90,9 +107,9 @@ public class MountSlot : MonoBehaviour
     void RefreshLabel()
     {
         if (label == null) return;
-        if (IsFilled) label.text = "Встановлено\n" + requiredPart;
-        else if (_wrongTimer > 0f) label.text = "Не та деталь!\nСюди: " + requiredPart;
-        else label.text = requiredPart;
+        string tag = string.IsNullOrEmpty(shortName) ? requiredPart : shortName;
+        if (_wrongTimer > 0f && !IsFilled) label.text = "Не та деталь!\nСюди: " + requiredPart;
+        else label.text = tag;
     }
 
     void Update()
@@ -103,6 +120,10 @@ public class MountSlot : MonoBehaviour
             if (_wrongTimer <= 0f) RefreshLabel();
         }
         if (_pulse > 0f) _pulse -= Time.deltaTime;
+
+        bool visible = Available || IsFilled;
+        if (ring != null && ring.enabled != visible) ring.enabled = visible;
+        if (label != null && label.gameObject.activeSelf != visible) label.gameObject.SetActive(visible);
 
         if (_material == null) return;
         Color c = idleColor;
