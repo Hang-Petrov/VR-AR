@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
@@ -18,6 +19,8 @@ public class SensorSnapshot
     public int ramUsage;
     public string status;
     public string timestamp;
+    public string state;    // running / powered_off / not_assembled
+    public string message;  // короткий опис стану ПК
 }
 
 /// <summary>Подія телеметрії (POST /api/telemetry).</summary>
@@ -50,7 +53,8 @@ public class NetworkClient : MonoBehaviour
 
     [SerializeField] string baseUrl = "http://127.0.0.1:8765";
     [SerializeField] string standId = "1";
-    [SerializeField] float pollInterval = 3f;
+    [SerializeField] float pollInterval = 2f;
+    [SerializeField] AssemblyStation station;  // стан ПК передається серверу як параметри GET
     [SerializeField] int timeoutSeconds = 4;
     [SerializeField] float maxBackoff = 15f;
 
@@ -123,6 +127,17 @@ public class NetworkClient : MonoBehaviour
         }
     }
 
+    string SensorsUrl()
+    {
+        string url = $"{baseUrl}/api/sensors?stand={standId}";
+        if (station != null)
+        {
+            string fan = station.FanSpeed.ToString("0.00", CultureInfo.InvariantCulture);
+            url += $"&installed={station.FilledCount}&total={station.SlotCount}&power={(station.PowerOn ? 1 : 0)}&fan={fan}";
+        }
+        return url;
+    }
+
     IEnumerator FetchSensors()
     {
         // «Завантаження» показуємо лише поки даних ще немає або після помилки, щоб індикатор не мигав
@@ -133,7 +148,7 @@ public class NetworkClient : MonoBehaviour
             Changed?.Invoke();
         }
 
-        using (var req = UnityWebRequest.Get($"{baseUrl}/api/sensors?stand={standId}"))
+        using (var req = UnityWebRequest.Get(SensorsUrl()))
         {
             req.timeout = timeoutSeconds;
             yield return req.SendWebRequest();

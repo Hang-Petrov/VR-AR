@@ -38,6 +38,12 @@ public class AssemblyStation : MonoBehaviour
 
     bool AllFilled => Filled == slots.Length;
 
+    // Стан стенда для мережевого модуля (Lab 5): що саме надсилається серверу датчиків
+    public int FilledCount => Filled;
+    public int SlotCount => slots.Length;
+    public bool PowerOn => powerSwitch != null && powerSwitch.IsOn;
+    public float FanSpeed => fanSlider != null ? fanSlider.value : 0.5f;
+
     void Awake()
     {
         if (monitorScreen != null) _screenMaterial = monitorScreen.material;

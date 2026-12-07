@@ -40,6 +40,7 @@ public static class Lab5SceneBuilder
         Lab3SceneBuilder.Link(reporter, "client", client);
         Lab3SceneBuilder.Link(reporter, "station", station);
         Lab3SceneBuilder.Link(reporter, "wizard", wizard);
+        Lab3SceneBuilder.Link(client, "station", station);
 
         // ---------- Планшет: нова вкладка «Датчики» ----------
         var title = tc.Find("Title").GetComponent<Text>();
@@ -62,6 +63,10 @@ public static class Lab5SceneBuilder
         AddStatusRow(extras, 30, 10, 830, NetStatusView.Channel.Report);
         var retryWizard = Lab3SceneBuilder.AddButton(extras, "RetryButton", "Повторити", 30, 80, 190, 56, Lab3SceneBuilder.ButtonColor);
         Lab3SceneBuilder.AddCall(retryWizard.onClick, client.RetryNow);
+        var toggleWizard = extras.gameObject.AddComponent<RetryButtonToggle>();
+        toggleWizard.button = retryWizard.gameObject;
+        toggleWizard.reportOnly = true;
+        retryWizard.gameObject.SetActive(false);
         Lab3SceneBuilder.Link(wizard, "resultExtras", extras.gameObject);
         extras.gameObject.SetActive(false);
 
@@ -121,6 +126,8 @@ public static class Lab5SceneBuilder
         d.queueText = Lab3SceneBuilder.AddText(page, "Queue", "У черзі: 0", 22, TextAnchor.MiddleLeft, new Color(0.75f, 0.82f, 0.9f), 560, 325, 130, 48);
         var retry = Lab3SceneBuilder.AddButton(page, "RetryButton", "Повторити", 700, 321, 170, 52, Lab3SceneBuilder.ButtonColor);
         Lab3SceneBuilder.AddCall(retry.onClick, client.RetryNow);
+        page.gameObject.AddComponent<RetryButtonToggle>().button = retry.gameObject;
+        retry.gameObject.SetActive(false);
 
         AddStatusRow(page, 30, 385, 840, NetStatusView.Channel.Report);
         d.updatedText = Lab3SceneBuilder.AddText(page, "Updated", "", 20, TextAnchor.MiddleLeft, new Color(0.65f, 0.72f, 0.8f), 30, 435, 840, 32);

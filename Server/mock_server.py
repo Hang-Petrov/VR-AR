@@ -33,25 +33,44 @@ except OSError:
     pass
 
 
-def sensors(stand):
-    """Показання датчиків: повільні коливання + невеликий шум, щоб значення були «живими»."""
-    t = time.time() - START
-    cpu = 46 + 9 * math.sin(t / 7.0) + random.uniform(-0.8, 0.8)
-    fan = 1150 + 260 * math.sin(t / 11.0 + 1) + random.uniform(-20, 20)
-    volt = 12.0 + 0.08 * math.sin(t / 5.0) + random.uniform(-0.02, 0.02)
-    ram = 38 + 12 * math.sin(t / 9.0 + 2) + random.uniform(-1, 1)
-    status = "OK"
-    if cpu > 52:
-        status = "WARN"
-    return {
+def sensors(stand, installed=5, total=5, power=True, fan=0.5):
+    """Показання датчиків залежать від стану ПК у сцені: збірка, живлення, швидкість вентилятора."""
+    base = {
         "stand": "Стенд №%s" % stand,
-        "cpuTemp": round(cpu, 1),
-        "fanRpm": int(fan),
-        "psuVoltage": round(volt, 2),
-        "ramUsage": int(max(0, min(100, ram))),
-        "status": status,
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
+    zeros = {"cpuTemp": 0, "fanRpm": 0, "psuVoltage": 0, "ramUsage": 0}
+    if installed < total:
+        base.update(zeros, state="not_assembled", status="OFFLINE",
+                    message="не зібрано (%d з %d)" % (installed, total))
+        return base
+    if not power:
+        base.update(zeros, state="powered_off", status="OFFLINE", message="живлення вимкнено")
+        return base
+
+    t = time.time() - START
+    # чим швидший вентилятор, тим холодніший процесор
+    cpu = 78 - 42 * fan + 2.5 * math.sin(t / 7.0) + random.uniform(-0.5, 0.5)
+    rpm = 0 if fan < 0.02 else 300 + 1700 * fan + random.uniform(-20, 20)
+    volt = 12.0 + 0.08 * math.sin(t / 5.0) + random.uniform(-0.02, 0.02)
+    ram = 37 + 8 * math.sin(t / 9.0 + 2) + random.uniform(-1, 1)
+    base.update({
+        "cpuTemp": round(cpu, 1),
+        "fanRpm": int(rpm),
+        "psuVoltage": round(volt, 2),
+        "ramUsage": int(max(0, min(100, ram))),
+        "state": "running",
+        "status": "WARN" if cpu > 60 else "OK",
+        "message": "працює",
+    })
+    return base
+
+
+def to_float(value, default):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def append(name, obj):
@@ -75,7 +94,13 @@ class Handler(BaseHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
         if path == "/api/sensors":
-            self._send(200, sensors(params.get("stand", "1")))
+            self._send(200, sensors(
+                params.get("stand", "1"),
+                int(to_float(params.get("installed"), 5)),
+                int(to_float(params.get("total"), 5)),
+                to_float(params.get("power"), 1) >= 1,
+                max(0.0, min(1.0, to_float(params.get("fan"), 0.5))),
+            ))
         elif path == "/api/health":
             self._send(200, {"ok": True})
         else:

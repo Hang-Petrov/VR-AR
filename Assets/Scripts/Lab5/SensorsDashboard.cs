@@ -46,6 +46,8 @@ public class SensorsDashboard : MonoBehaviour
         var d = _client.LastSensors;
         bool stale = _client.SensorStatus == NetStatus.Error;
 
+        bool running = d != null && d.state == "running";
+
         if (d == null)
         {
             standText.text = "Стенд: немає даних";
@@ -54,15 +56,19 @@ public class SensorsDashboard : MonoBehaviour
         }
         else
         {
-            standText.text = d.stand;
-            cpuText.text = $"{d.cpuTemp:0.0} °C";
-            fanText.text = $"{d.fanRpm} об/хв";
-            voltText.text = $"{d.psuVoltage:0.00} В";
-            ramText.text = $"{d.ramUsage} %";
+            standText.text = running || string.IsNullOrEmpty(d.message) ? d.stand : d.stand + ": " + d.message;
+            if (running)
+            {
+                cpuText.text = $"{d.cpuTemp:0.0} °C";
+                fanText.text = $"{d.fanRpm} об/хв";
+                voltText.text = $"{d.psuVoltage:0.00} В";
+                ramText.text = $"{d.ramUsage} %";
+            }
+            else cpuText.text = fanText.text = voltText.text = ramText.text = "—";
             updatedText.text = (stale ? "Дані застаріли. Оновлено: " : "Оновлено: ") + d.timestamp;
 
-            Color baseColor = stale ? Stale : Normal;
-            cpuText.color = stale ? Stale : (d.cpuTemp > 52f ? Warn : Normal);
+            Color baseColor = stale || !running ? Stale : Normal;
+            cpuText.color = stale || !running ? Stale : (d.status == "WARN" ? Warn : Normal);
             fanText.color = voltText.color = ramText.color = baseColor;
         }
 
