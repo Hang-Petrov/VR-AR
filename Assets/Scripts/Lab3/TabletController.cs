@@ -9,6 +9,7 @@ public class TabletController : MonoBehaviour
     [SerializeField] GameObject tablet;
     [SerializeField] GameObject formPage;
     [SerializeField] GameObject wizardPage;
+    [SerializeField] GameObject sensorsPage; // є лише у сцені Lab 5
     [SerializeField] float distance = 0.75f;
     [SerializeField] float heightOffset = -0.32f;
 
@@ -29,6 +30,7 @@ public class TabletController : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.Alpha1)) ShowForm();
             if (Input.GetKeyDown(KeyCode.Alpha2)) ShowWizard();
+            if (Input.GetKeyDown(KeyCode.Alpha3) && sensorsPage != null) ShowSensors();
         }
     }
 
@@ -58,6 +60,14 @@ public class TabletController : MonoBehaviour
 
     public void Close() { tablet.SetActive(false); }
 
-    public void ShowForm() { formPage.SetActive(true); wizardPage.SetActive(false); }
-    public void ShowWizard() { formPage.SetActive(false); wizardPage.SetActive(true); }
+    public void ShowForm() { SetPage(formPage); }
+    public void ShowWizard() { SetPage(wizardPage); }
+    public void ShowSensors() { SetPage(sensorsPage); }
+
+    void SetPage(GameObject page)
+    {
+        formPage.SetActive(page == formPage);
+        wizardPage.SetActive(page == wizardPage);
+        if (sensorsPage != null) sensorsPage.SetActive(page == sensorsPage);
+    }
 }

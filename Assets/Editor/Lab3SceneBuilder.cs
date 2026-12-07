@@ -18,9 +18,9 @@ public static class Lab3SceneBuilder
     const string Lab2Path = "Assets/Scenes/Lab2_VR.unity";
     const string Lab3Path = "Assets/Scenes/Lab3_VR.unity";
 
-    static readonly Color PanelColor = new Color(0.09f, 0.10f, 0.13f, 0.97f);
-    static readonly Color ButtonColor = new Color(0.25f, 0.27f, 0.32f, 1f);
-    static readonly Color AccentColor = new Color(0.2f, 0.5f, 0.85f, 1f);
+    internal static readonly Color PanelColor = new Color(0.09f, 0.10f, 0.13f, 0.97f);
+    internal static readonly Color ButtonColor = new Color(0.25f, 0.27f, 0.32f, 1f);
+    internal static readonly Color AccentColor = new Color(0.2f, 0.5f, 0.85f, 1f);
 
     static Font _font;
     static DefaultControls.Resources _res;
@@ -38,6 +38,21 @@ public static class Lab3SceneBuilder
         ["Відеокарта"] = new PartText { title = "Відеокарта", description = "Формує зображення та прискорює графіку й паралельні обчислення.", specs = "Слот PCIe x16\nДодаткове живлення\nПотрібен вільний відсік у корпусі" },
         ["Блок живлення"] = new PartText { title = "Блок живлення", description = "Перетворює змінну напругу мережі на постійну для всіх компонентів.", specs = "Потужність у ватах\nКабелі для плати, CPU, GPU\nВстановлюється в корпус" },
     };
+
+    internal static void InitUi()
+    {
+        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _res = new DefaultControls.Resources
+        {
+            standard = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd"),
+            background = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd"),
+            inputField = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/InputFieldBackground.psd"),
+            knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"),
+            checkmark = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd"),
+            dropdown = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/DropdownArrow.psd"),
+            mask = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UIMask.psd"),
+        };
+    }
 
     [MenuItem("Labs/Lab 3/Build VR scene")]
     public static void Build()
@@ -217,7 +232,7 @@ public static class Lab3SceneBuilder
     }
 
     // ================= Взаємодія Ray + Poke =================
-    static void AddInteractions(GameObject canvas, Transform newParent)
+    internal static void AddInteractions(GameObject canvas, Transform newParent)
     {
         var created = new List<GameObject>();
         created.AddRange(QuickActionsAPI.AddRayCanvasInteraction(canvas));
@@ -232,7 +247,7 @@ public static class Lab3SceneBuilder
     }
 
     // ================= UI-хелпери =================
-    static GameObject NewCanvas(string name, Transform parent, float w, float h, bool raycaster = true)
+    internal static GameObject NewCanvas(string name, Transform parent, float w, float h, bool raycaster = true)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Canvas));
         if (parent != null) go.transform.SetParent(parent, false);
@@ -245,7 +260,7 @@ public static class Lab3SceneBuilder
         return go;
     }
 
-    static RectTransform NewRect(string name, Transform parent, float x, float y, float w, float h)
+    internal static RectTransform NewRect(string name, Transform parent, float x, float y, float w, float h)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
@@ -254,7 +269,7 @@ public static class Lab3SceneBuilder
         return rt;
     }
 
-    static void Place(RectTransform rt, float x, float y, float w, float h)
+    internal static void Place(RectTransform rt, float x, float y, float w, float h)
     {
         rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 1f);
@@ -262,14 +277,14 @@ public static class Lab3SceneBuilder
         rt.sizeDelta = new Vector2(w, h);
     }
 
-    static void Stretch(RectTransform rt)
+    internal static void Stretch(RectTransform rt)
     {
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
     }
 
-    static Image AddImage(Transform parent, string name, Color color)
+    internal static Image AddImage(Transform parent, string name, Color color)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
@@ -279,7 +294,7 @@ public static class Lab3SceneBuilder
         return img;
     }
 
-    static Text AddText(Transform parent, string name, string content, int size, TextAnchor anchor, Color color,
+    internal static Text AddText(Transform parent, string name, string content, int size, TextAnchor anchor, Color color,
         float x, float y, float w, float h)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Text));
@@ -302,7 +317,7 @@ public static class Lab3SceneBuilder
         t.verticalOverflow = VerticalWrapMode.Truncate;
     }
 
-    static Button AddButton(Transform parent, string name, string label, float x, float y, float w, float h, Color color)
+    internal static Button AddButton(Transform parent, string name, string label, float x, float y, float w, float h, Color color)
     {
         var go = DefaultControls.CreateButton(_res);
         go.name = name;
@@ -359,9 +374,9 @@ public static class Lab3SceneBuilder
         return input;
     }
 
-    static void AddCall(UnityEvent ev, UnityAction call) { UnityEventTools.AddPersistentListener(ev, call); }
+    internal static void AddCall(UnityEvent ev, UnityAction call) { UnityEventTools.AddPersistentListener(ev, call); }
 
-    static void Link(Object target, string field, Object value)
+    internal static void Link(Object target, string field, Object value)
     {
         var so = new SerializedObject(target);
         var p = so.FindProperty(field);

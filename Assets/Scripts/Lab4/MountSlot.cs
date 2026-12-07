@@ -26,6 +26,8 @@ public class MountSlot : MonoBehaviour
     public bool IsFilled { get; private set; }
     public bool Available => requires == null || requires.IsFilled;
     public event Action<MountSlot> Changed;
+    /// <summary>Піднесено не ту деталь (слот, назва деталі).</summary>
+    public event Action<MountSlot, string> WrongAttempt;
 
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
@@ -92,7 +94,11 @@ public class MountSlot : MonoBehaviour
         var part = other.GetComponentInParent<PCPart>();
         if (part == null || IsFilled || !Available) return;
         if (part.partName == requiredPart) _nearCount++;
-        else _wrongTimer = 1.2f;
+        else
+        {
+            if (_wrongTimer <= 0f) WrongAttempt?.Invoke(this, part.partName);
+            _wrongTimer = 1.2f;
+        }
         RefreshLabel();
     }
 

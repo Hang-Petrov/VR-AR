@@ -16,6 +16,9 @@ public class AssemblyStation : MonoBehaviour
     public TextMesh monitor;
     public Renderer monitorScreen;
 
+    /// <summary>Результат натискання «Перевірити»: missing, power_off або passed.</summary>
+    public event System.Action<string> TestRan;
+
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
     Material _screenMaterial;
@@ -90,14 +93,17 @@ public class AssemblyStation : MonoBehaviour
                 n++;
             }
             SetScreen("Тест не пройдено. Не вистачає:\n" + missing, new Color(0.45f, 0.1f, 0.1f));
+            TestRan?.Invoke("missing");
         }
         else if (powerSwitch != null && !powerSwitch.IsOn)
         {
             SetScreen("Усе встановлено.\nУвімкніть живлення тумблером.", new Color(0.5f, 0.38f, 0.05f));
+            TestRan?.Invoke("power_off");
         }
         else
         {
             SetScreen($"Тест пройдено: ПК зібрано.\nВентилятор {Mathf.RoundToInt(fanSlider.value * 100f)}%", new Color(0.08f, 0.4f, 0.15f));
+            TestRan?.Invoke("passed");
         }
         _messageTimer = 6f;
     }
