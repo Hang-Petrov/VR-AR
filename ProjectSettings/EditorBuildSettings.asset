@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Lab6_VR.unity
+    guid: a7b9504258c15aa409a868fbaa69436a
+  - enabled: 1
     path: Assets/Scenes/Lab1_Workshop.unity
     guid: 772a9a95a51169f4bad050e37a9ddf75
   - enabled: 1

@@ -39,3 +39,7 @@ sysinfo.txt
 /Photon_AppId.txt
 /Assets/Photon/Fusion/Resources/PhotonAppSettings.asset
 /Assets/Photon/Fusion/Resources/PhotonAppSettings.asset.meta
+
+# --- Lab 6: збірка й журнали ---
+/Build/
+/lab6_*.log
